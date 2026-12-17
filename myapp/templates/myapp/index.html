@@ -1,306 +1,301 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Музыкальная библиотека</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Музыкальные альбомы</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            max-width: 900px;
-            margin: 30px auto;
-            padding: 0 20px;
-            background: #f4f6f9;
-            color: #222;
-        }
-
-        section {
-            background: white;
-            padding: 20px;
-            margin-bottom: 20px;
-            border-radius: 10px;
-        }
-
-        input, select, button {
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            margin: 8px 0 15px;
-            padding: 10px;
-        }
-
-        button {
-            background: #2855a6;
+        body { background: #f3f5f9; color: #20283a; }
+        .container { max-width: 1050px; }
+        .hero {
+            background: linear-gradient(120deg, #202c52, #4264a8);
             color: white;
-            border: none;
-            cursor: pointer;
-            border-radius: 5px;
+            border-radius: 18px;
+            padding: 28px;
+            margin: 24px 0;
         }
-
-        .success { color: #16723b; }
-        .error { color: #bd2525; }
-
-        .album {
-            border-top: 1px solid #ddd;
-            padding: 12px 0;
+        .panel {
+            background: white;
+            border: 0;
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 18px #17284b0b;
         }
-        
+        .album { border-top: 1px solid #e8ebf1; padding: 14px 0; }
+        .album:first-child { border-top: 0; }
+        .form-control, .form-select { margin-bottom: 10px; }
+        h1 { font-weight: 700; }
+        .muted { color: #697386; }
+        @media (max-width: 576px) {
+            .hero { padding: 20px; }
+            .panel { padding: 16px; }
+        }
     </style>
 </head>
 <body>
-    <h1>Каталог музыкальных альбомов</h1>
-
-    {% if message %}
-        <p class="success">{{ message }}</p>
-    {% endif %}
-
-    {% if error %}
-        <p class="error">{{ error }}</p>
-    {% endif %}
-
-    <section>
-        <h2>Добавить альбом</h2>
-
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" name="save_album">
-                Сохранить альбом
-            </button>
-        </form>
-    </section>
-
-    <section>
-        <h2>Загрузить файл</h2>
-
-        <form method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-
-            <label for="data_file">Выберите JSON- или XML-файл:</label>
-            <input
-                type="file"
-                id="data_file"
-                name="data_file"
-                accept=".json,.xml"
-                required
-            >
-
-            <button type="submit" name="upload_file">
-                Загрузить и проверить
-            </button>
-        </form>
-    </section>
-
-
-
-<section>
-    <h2>Сохранённые альбомы</h2>
-
-    <label for="source" class="form-label">
-        Источник данных:
-    </label>
-
-    <select id="source" class="form-select">
-        <option value="files">JSON/XML-файлы</option>
-        <option value="database">База данных SQLite</option>
-    </select>
-
-    <!-- Отображение альбомов из файлов -->
-    <div id="file-albums">
-
-        {% if albums %}
-            {% for album in albums %}
-                <div class="album">
-                    <h3>{{ album.filename }}</h3>
-
-                    <p>Формат: {{ album.format }}</p>
-
-                    {% if album.error %}
-                        <p class="error">{{ album.error }}</p>
+    <main class="container pb-5">
+        <header class="hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h1>Музыкальная библиотека</h1>
+                    <p class="mb-0">Собирайте и находите любимые альбомы</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if user.is_authenticated %}
+                        <span class="align-self-center">{{ user.username }}</span>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button class="btn btn-light">Выйти</button>
+                        </form>
+                        {% if user.is_staff %}
+                            <a class="btn btn-warning" href="{% url 'export_xlsx' %}">Экспорт XLSX</a>
+                            <a class="btn btn-outline-light" href="/admin/">Админка</a>
+                        {% endif %}
                     {% else %}
-                        <p>Название: {{ album.data.title }}</p>
-                        <p>Исполнитель: {{ album.data.artist }}</p>
-                        <p>Год выпуска: {{ album.data.year }}</p>
-                        <p>Жанр: {{ album.data.genre }}</p>
+                        <a class="btn btn-light" href="{% url 'login' %}">Войти</a>
+                        <a class="btn btn-warning" href="{% url 'register' %}">Регистрация</a>
                     {% endif %}
                 </div>
-            {% endfor %}
+            </div>
+        </header>
+
+        {% if message %}
+            <div class="alert alert-success">{{ message }}</div>
+        {% endif %}
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+        {% for message in messages %}
+            <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+
+        {% if user.is_authenticated %}
+            <section class="panel">
+                <h2 class="h4 mb-3">Добавить альбом</h2>
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button class="btn btn-primary" name="save_album">Сохранить альбом</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2 class="h4">Загрузить JSON/XML</h2>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input class="form-control" type="file" name="data_file"
+                           accept=".json,.xml" required>
+                    <button class="btn btn-outline-primary">Загрузить и проверить</button>
+                    <input type="hidden" name="upload_file" value="1">
+                </form>
+            </section>
         {% else %}
-            <p>На сервере пока нет файлов с альбомами.</p>
+            <section class="panel">
+                <p class="mb-0">
+                    Гость может просматривать каталог. Чтобы добавлять и редактировать альбомы,
+                    <a href="{% url 'login' %}">войдите</a> или
+                    <a href="{% url 'register' %}">зарегистрируйтесь</a>.
+                </p>
+            </section>
         {% endif %}
 
-    </div>
+        <section class="panel">
+            <h2 class="h4">Каталог альбомов</h2>
+            <input id="search" class="form-control"
+                   placeholder="Поиск по названию, исполнителю или жанру">
+            <div id="results">
+                {% for album in db_albums %}
+                    <article class="album">
+                        <h3 class="h5">{{ album.title }}</h3>
+                        <div>{{ album.artist }} · {{ album.year }} · {{ album.genre }}</div>
+                        <small class="muted">
+                            Обновлено: {{ album.updated_at|date:'d.m.Y H:i' }}
+                        </small>
+                        {% if user.is_authenticated and user.is_staff or user.is_authenticated and album.owner_id == user.id %}
+                            <div class="mt-2">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="{% url 'edit_album' album.id %}">Редактировать</a>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteAlbum({{ album.id }})">Удалить</button>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <p class="muted">В каталоге пока нет альбомов.</p>
+                {% endfor %}
+            </div>
+        </section>
 
-    <!-- Отображение альбомов из SQLite -->
-    <div id="database-albums" style="display: none;">
+        <section class="panel">
+            <h2 class="h4">Сохранённые файлы JSON/XML</h2>
+            {% for album in albums %}
+                <article class="album">
+                    <strong>{{ album.filename }}</strong> · {{ album.format }}
+                    {% if album.error %}
+                        <p class="text-danger">{{ album.error }}</p>
+                    {% else %}
+                        <p class="mb-0">
+                            {{ album.data.title }} — {{ album.data.artist }},
+                            {{ album.data.year }}, {{ album.data.genre }}
+                        </p>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="muted">Файлов пока нет.</p>
+            {% endfor %}
+        </section>
+    </main>
 
-        <label for="search" class="form-label">
-            Поиск альбомов:
-        </label>
+    <script>
+        const search = document.getElementById('search');
+        const results = document.getElementById('results');
 
-        <input
-            type="text"
-            id="search"
-            class="form-control"
-            placeholder="Название, исполнитель или жанр"
-        >
+        search.addEventListener('input', () => {
+            fetch(`/search/?q=${encodeURIComponent(search.value)}`)
+                .then(r => r.json())
+                .then(data => {
+                    results.replaceChildren();
 
-        <div id="album-results"></div>
+                    if (!data.albums.length) {
+                        results.textContent = 'Альбомы не найдены.';
+                        return;
+                    }
 
-    </div>
-</section>
+                    data.albums.forEach(a => {
+                        const el = document.createElement('article');
+                        el.className = 'album';
 
+                        const h = document.createElement('h3');
+                        h.className = 'h5';
+                        h.textContent = a.title;
 
-<script>
-    const sourceSelect = document.getElementById("source");
+                        const p = document.createElement('p');
+                        p.textContent = `${a.artist} · ${a.year} · ${a.genre}`;
 
-    const fileAlbums = document.getElementById("file-albums");
-    const databaseAlbums = document.getElementById("database-albums");
+                        el.append(h, p);
 
-    const searchInput = document.getElementById("search");
-    const albumResults = document.getElementById("album-results");
+                        if (a.can_edit) {
+                            const link = document.createElement('a');
+                            link.className = 'btn btn-sm btn-outline-primary me-2';
+                            link.href = `/edit/${a.id}/`;
+                            link.textContent = 'Редактировать';
 
+                            const del = document.createElement('button');
+                            del.className = 'btn btn-sm btn-outline-danger';
+                            del.textContent = 'Удалить';
+                            del.addEventListener('click', () => deleteAlbum(a.id));
 
-    // Переключение источника данных
-    sourceSelect.addEventListener("change", function () {
+                            el.append(link, del);
+                        }
 
-        if (this.value === "files") {
-            fileAlbums.style.display = "block";
-            databaseAlbums.style.display = "none";
-        }
-        else {
-            fileAlbums.style.display = "none";
-            databaseAlbums.style.display = "block";
-
-            loadAlbums(searchInput.value);
-        }
-
-    });
-
-
-    // поиск при вводе текста
-    searchInput.addEventListener("input", function () {
-        loadAlbums(this.value);
-    });
-
-
-    // Получение альбомов из SQLite
-    function loadAlbums(query) {
-
-        fetch(`/search/?q=${encodeURIComponent(query)}`)
-            .then(response => response.json())
-            .then(data => {
-
-                albumResults.innerHTML = "";
-
-                if (data.albums.length === 0) {
-                    albumResults.textContent = "Альбомы не найдены.";
-                    return;
-                }
-
-                data.albums.forEach(album => {
-
-                    const element = document.createElement("div");
-                    element.className = "album";
-
-                    const title = document.createElement("h3");
-                    title.textContent = album.title;
-
-                    const artist = document.createElement("p");
-                    artist.textContent = "Исполнитель: " + album.artist;
-
-                    const year = document.createElement("p");
-                    year.textContent = "Год выпуска: " + album.year;
-
-                    const genre = document.createElement("p");
-                    genre.textContent = "Жанр: " + album.genre;
-
-                    const editLink = document.createElement("a");
-                    editLink.href = `/edit/${album.id}/`;
-                    editLink.textContent = "Редактировать";
-                    editLink.className = "btn btn-primary me-2";
-
-                    const deleteButton = document.createElement("button");
-                    deleteButton.textContent = "Удалить";
-                    deleteButton.className = "btn btn-danger";
-
-                    deleteButton.addEventListener("click", function () {
-                        deleteAlbum(album.id);
+                        results.append(el);
                     });
-
-                    element.appendChild(title);
-                    element.appendChild(artist);
-                    element.appendChild(year);
-                    element.appendChild(genre);
-                    element.appendChild(editLink);
-                    element.appendChild(deleteButton);
-
-                    albumResults.appendChild(element);
-
                 });
-
-            });
-
-    }
-
-
-    // Удаление альбома из SQLite
-    function deleteAlbum(id) {
-
-        if (!confirm("Вы действительно хотите удалить альбом?")) {
-            return;
-        }
-
-        fetch(`/delete/${id}/`, {
-            method: "POST",
-
-            headers: {
-                "X-CSRFToken": getCookie("csrftoken")
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-
-            if (data.success) {
-                loadAlbums(searchInput.value);
-            }
-
         });
 
-    }
-
-
-    // Получение CSRF-токена
-    function getCookie(name) {
-
-        let cookieValue = null;
-
-        if (document.cookie && document.cookie !== "") {
-
-            const cookies = document.cookie.split(";");
-
-            for (let cookie of cookies) {
-
-                cookie = cookie.trim();
-
-                if (cookie.startsWith(name + "=")) {
-
-                    cookieValue = decodeURIComponent(
-                        cookie.substring(name.length + 1)
-                    );
-
-                    break;
-                }
-
-            }
-
+        function getCookie(name) {
+            return document.cookie
+                .split(';')
+                .map(x => x.trim())
+                .find(x => x.startsWith(name + '='))
+                ?.split('=')
+                .slice(1)
+                .join('=') || '';
         }
 
-        return cookieValue;
+        function deleteAlbum(id) {
+            if (confirm('Удалить альбом?')) {
+                fetch(`/delete/${id}/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': decodeURIComponent(getCookie('csrftoken')) }
+                })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d.success) {
+                            location.reload();
+                        } else {
+                            alert(d.message || 'Не удалось удалить запись.');
+                        }
+                    });
+            }
+        }
+    </script>
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const yearInput = document.querySelector('input[name="year"]');
+    if (!yearInput) return;
+
+    const minYear = 1900;
+    const maxYear = new Date().getFullYear();
+
+    // Убираем стандартные стрелочки браузера
+    yearInput.type = "text";
+    yearInput.inputMode = "numeric";
+    yearInput.placeholder = "Год от 1900";
+    yearInput.style.width = "120px";
+
+    // Создаём собственные кнопки
+    const wrapper = document.createElement("div");
+    wrapper.style.display = "flex";
+    wrapper.style.alignItems = "center";
+    wrapper.style.gap = "5px";
+
+    yearInput.parentNode.insertBefore(wrapper, yearInput);
+    wrapper.appendChild(yearInput);
+
+    function changeYear(direction) {
+        let year = Number(yearInput.value);
+
+        if (!yearInput.value || !Number.isInteger(year)) {
+            year = minYear;
+        } else {
+            year += direction;
+        }
+
+        year = Math.max(minYear, Math.min(maxYear, year));
+        yearInput.value = year;
     }
 
+    function createButton(symbol, direction) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = symbol;
+        button.className = "btn btn-outline-secondary";
+        button.addEventListener("click", () => changeYear(direction));
+        wrapper.appendChild(button);
+    }
+
+    createButton("−", -1);
+    createButton("+", 1);
+
+    // Стрелки на клавиатуре
+    yearInput.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowUp") {
+            event.preventDefault();
+            changeYear(1);
+        }
+
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            changeYear(-1);
+        }
+    });
+
+    // Проверка перед отправкой формы
+    yearInput.closest("form").addEventListener("submit", function (event) {
+        const year = Number(yearInput.value);
+
+        if (!Number.isInteger(year) || year < minYear || year > maxYear) {
+            event.preventDefault();
+            alert(`Введите год от ${minYear} до ${maxYear}.`);
+            yearInput.focus();
+        }
+    });
+});
 </script>
+
 </body>
 </html>

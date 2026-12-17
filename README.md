@@ -1,32 +1,46 @@
-# Django-приложение для работы с музыкальными альбомами (Docker + PostgreSQL)
+# Музыкальная библиотека
 
-## Стек технологий
-- Python 3.11, Django
-- PostgreSQL 16
-- Docker, Docker Compose
+Веб-приложение на Django для просмотра и ведения личной коллекции музыкальных альбомов.
 
-## Запуск для разработки
-1. Скопируйте переменные окружения: `cp .env.example .env` (заполните пароль).
-2. Запустите контейнеры: `docker compose up --build`.
-3. Приложение доступно по адресу: http://localhost:8000.
+## Технологии
+- Python 3.11 и Django 5.1
+- PostgreSQL 16 — основная база данных
+- Docker и Docker Compose — запуск приложения и БД в контейнерах
+- Bootstrap 5 — адаптивная вёрстка
+- openpyxl — формирование Excel-отчётов
 
-## Запуск для Production
-`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+## Возможности
+- Гость может просматривать каталог и выполнять поиск.
+- Зарегистрированный пользователь может добавлять альбомы, редактировать и удалять только собственные записи.
+- Администратор управляет данными через `/admin/` и формирует XLSX-отчёт, выбирая таблицу и поля.
+- Поиск по названию альбома, исполнителю и жанру.
+- Сохранение и проверка структурированных файлов JSON/XML.
+- В моделях альбомов, исполнителей и жанров автоматически фиксируются даты создания и изменения.
 
-## Миграция данных из SQLite
-1. Поместите файл `db.sqlite3` в корень проекта.
-2. Запустите базу: `docker compose up -d`.
-3. Выполните скрипт: `docker compose exec web python scripts/migrate_sqlite_to_pg.py`.
-4. Остановите контейнеры: `docker compose down`.
+## Запуск через Docker
+1. Установите Docker Desktop и запустите его.
+2. В корневой папке проекта скопируйте шаблон переменных окружения:
+   - Windows PowerShell: `Copy-Item .env.example .env`
+   - macOS/Linux: `cp .env.example .env`
+3. Откройте `.env` и задайте собственные `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD`.
+4. Запустите проект: `docker compose up --build`.
+5. Откройте `http://localhost:8000`.
 
-## Переменные окружения
-Настройки хранятся в `.env` (не коммитится в Git). Шаблон: `.env.example`.
+Docker Compose поднимет два контейнера: `web` (Django) и `db` (PostgreSQL). Данные PostgreSQL сохраняются в Docker volume `pgdata`.
 
-## Структура проекта
+## Создание администратора
+В отдельном терминале выполните:
 
-- `myproject/` — настройки и основные URL-адреса проекта Django.
-- `myapp/` — приложение для работы с музыкальными альбомами.
-- `myapp/templates/` — HTML-шаблоны страниц.
-- `myapp/data/` — папка для хранения файлов с данными.
-- `manage.py` — файл для управления проектом.
-- `requirements.txt` — список необходимых библиотек.
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
+После создания пользователя панель администратора доступна по адресу `http://localhost:8000/admin/`.
+
+## Остановка
+- `docker compose stop` — остановить контейнеры, сохранив данные.
+- `docker compose down` — удалить контейнеры, сохранив volume базы данных.
+- `docker compose down -v` — удалить контейнеры и данные БД. Используйте осторожно.
+
+## Запуск без Docker (необязательно)
+Для локального запуска потребуется установленный PostgreSQL. Создайте виртуальное окружение, установите зависимости командой `pip install -r requirements.txt`, настройте переменные окружения из `.env.example`, затем выполните `python manage.py migrate` и `python manage.py runserver`.
