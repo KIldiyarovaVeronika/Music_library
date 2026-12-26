@@ -16,7 +16,9 @@ media/
 # Переменные окружения (СЕКРЕТЫ!)
 .env
 .env.local
-
+.venv/
+.venv312/
+venv/
 # Docker
 *.pid
 
@@ -25,3 +27,5 @@ media/
 .idea/
 *.swp
 .DS_Store
+.coverage
+.coverage.*
