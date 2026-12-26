@@ -44,3 +44,7 @@ docker compose exec web python manage.py createsuperuser
 
 ## Запуск без Docker (необязательно)
 Для локального запуска потребуется установленный PostgreSQL. Создайте виртуальное окружение, установите зависимости командой `pip install -r requirements.txt`, настройте переменные окружения из `.env.example`, затем выполните `python manage.py migrate` и `python manage.py runserver`.
+Автоматическое тестирование
+Автоматические тесты размещены в каталоге tests/ и запускаются командой:
+
+python manage.py test --settings=myproject.test_settings
